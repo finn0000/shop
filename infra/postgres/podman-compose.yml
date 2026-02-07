@@ -1,0 +1,33 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: docker.io/postgres:16-alpine
+    container_name: flower_postgres
+    environment:
+      POSTGRES_DB: flower
+      POSTGRES_USER: flower
+      POSTGRES_PASSWORD: flowerpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - flower_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flower -d flower"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  pgadmin:
+    image: docker.io/dpage/pgadmin4:8
+    container_name: flower_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@local.dev
+      PGADMIN_DEFAULT_PASSWORD: adminpass
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+
+volumes:
+  flower_pgdata:

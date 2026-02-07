@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  new
+  awaiting_payment
+  paid
+  assembling
+  delivering
+  delivered
+  canceled
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String?
+  basePrice   Int
+  imageUrl    String   @default("") // ← ОБЯЗАТЕЛЬНО
+  isActive    Boolean  @default(true)
+
+  variants    ProductVariant[]
+  createdAt  DateTime @default(now())
+}
+
+
+
+model ProductVariant {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+
+  sku       String   @unique
+  size      String   // "S" | "M" | "L" (позже можно enum)
+  priceDelta Int     @default(0)
+
+  stock     StockItem?
+}
+
+model StockItem {
+  id        String         @id @default(cuid())
+  variantId String         @unique
+  variant   ProductVariant @relation(fields: [variantId], references: [id])
+
+  onHand    Int            @default(0)
+  updatedAt DateTime       @updatedAt
+}
+
+model Order {
+  id            String       @id @default(cuid())
+  status        OrderStatus  @default(new)
+
+  customerName  String
+  customerPhone String
+
+  recipientIsOther Boolean   @default(false)
+  recipientName    String    @default("")
+  recipientPhone   String    @default("")
+
+  comment       String       @default("")
+
+  // Address (MVP как поля; позже можно JSON)
+  addressStreet   String
+  addressHouse    String
+  addressBuilding String     @default("")
+  addressEntrance String     @default("")
+  addressFloor    String     @default("")
+  addressApartment String    @default("")
+
+  deliveryDate  String
+  deliverySlot  String
+  asap          Boolean      @default(false)
+
+  subtotal      Int          @default(0)
+  deliveryFee   Int          @default(0)
+  total         Int          @default(0)
+
+  // YooKassa (пока пусто)
+  paymentId     String?      
+  paymentStatus String?      
+
+  createdAt     DateTime     @default(now())
+
+  items         OrderItem[]
+}
+
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+
+  variantId String
+  titleSnap String
+  unitPrice Int
+  qty       Int
+}
